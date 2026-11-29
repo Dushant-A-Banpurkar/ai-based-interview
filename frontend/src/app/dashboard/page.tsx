@@ -173,14 +173,14 @@ export default function Dashboard() {
       </header>
 
       <div className="mx-auto max-w-7xl space-y-10 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900 to-[#11233a] px-6 py-8 shadow-2xl shadow-black/20 sm:px-10 sm:py-10">
+        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-slate-900 via-slate-900 to-[#11233a] px-6 py-8 shadow-2xl shadow-black/20 sm:px-10 sm:py-10">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-20 -top-32 size-96 rounded-full bg-cyan-400/[0.08] blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-32 size-96 rounded-full bg-cyan-400/8 blur-3xl"
           />
           <div className="relative flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
             <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-200/15 bg-cyan-200/[0.06] px-3 py-1.5 text-xs font-medium text-cyan-100">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-200/15 bg-cyan-200/6 px-3 py-1.5 text-xs font-medium text-cyan-100">
                 <Sparkles className="size-3.5" />
                 Your interview practice
               </div>
@@ -194,7 +194,7 @@ export default function Dashboard() {
             </div>
             <Link
               href="/interview"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/40 transition hover:brightness-110"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-cyan-500 to-blue-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/40 transition hover:brightness-110"
             >
               <Plus className="size-4" />
               Start an interview
@@ -218,7 +218,7 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-slate-900/55">
+          <div className="overflow-hidden rounded-2xl border border-white/8 bg-slate-900/55">
             {isAuthLoading && !candidateId ? (
               <div className="flex items-center gap-3 px-6 py-12 text-sm text-slate-400">
                 <RefreshCw className="size-4 animate-spin text-cyan-200" />
@@ -289,13 +289,13 @@ export default function Dashboard() {
                 </Link>
               </div>
             ) : (
-              <ul className="divide-y divide-white/[0.06]">
+              <ul className="divide-y divide-white/6">
                 {interviews.map((session) => {
                   const { label, className, Icon } = statusDetails(session.status);
                   return (
                     <li
                       key={session.id}
-                      className="flex flex-col gap-4 px-5 py-5 transition hover:bg-white/[0.025] sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                      className="flex flex-col gap-4 px-5 py-5 transition hover:bg-white/2.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2.5">
