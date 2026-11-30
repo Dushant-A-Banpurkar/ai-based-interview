@@ -163,21 +163,26 @@ const registerInterviewHandlers = async (io, socket) => {
                     !interviewPromptContext) {
                     throw new Error("Interview context is unavailable after coding.");
                 }
-                const remainingMinutes = Math.max(0, Math.ceil(interviewDurationMinutes -
-                    (Date.now() - interviewStartedAt) / 60_000));
-                const aiText = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingMinutes, interviewPromptContext, codingContext);
+                const remainingSeconds = Math.max(0, interviewDurationMinutes * 60 -
+                    Math.floor((Date.now() - interviewStartedAt) / 1000));
+                const aiRespone = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingSeconds, interviewPromptContext);
                 await redis.rpush(`interview:${interviewId}:transcript`, JSON.stringify({
                     sender: "ai",
-                    text: aiText,
+                    text: aiRespone.text,
                     timestamp: Date.now(),
                 }));
                 io.to(interviewId).emit("ai_transcript", {
                     role: "ai",
-                    text: aiText,
+                    text: aiRespone.text,
                     timestamp: Date.now(),
                 });
-                lastInterviewerQuestion = aiText;
-                scheduleQuestionRepeat();
+                lastInterviewerQuestion = aiRespone.text;
+                if (aiRespone.action === "start_coding") {
+                    socket.emit("Coding:auto_start_requested");
+                }
+                else {
+                    scheduleQuestionRepeat();
+                }
             }
             catch (error) {
                 console.error(`Failed to generate interview follow-up after coding for interview ${interviewId}`, error);
@@ -224,7 +229,8 @@ const registerInterviewHandlers = async (io, socket) => {
             return;
         const now = Date.now();
         if (pendingTranscriptSegments.length > 0 ||
-            (lastCandidateSpeechObservedAt > 0 && now - lastCandidateSpeechObservedAt < 15000)) {
+            (lastCandidateSpeechObservedAt > 0 &&
+                now - lastCandidateSpeechObservedAt < 15000)) {
             return;
         }
         questionRepeatTimer = setTimeout(() => {
@@ -279,23 +285,28 @@ const registerInterviewHandlers = async (io, socket) => {
             if (!interviewPromptContext) {
                 throw new Error("Interview focus context is unavailable.");
             }
-            const elapsedMinutes = (Date.now() - interviewStartedAt) / 60_000;
-            const remainingMinutes = Math.max(0, Math.ceil(interviewDurationMinutes - elapsedMinutes));
-            const aiText = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingMinutes, interviewPromptContext);
+            const remainingSeconds = Math.max(0, interviewDurationMinutes * 60 -
+                Math.floor((Date.now() - interviewStartedAt) / 1000));
+            const aiResponse = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingSeconds, interviewPromptContext);
             if (codingActive || queuedPhaseVersion !== phaseVersion)
                 return;
             await redis.rpush(`interview:${interviewId}:transcript`, JSON.stringify({
                 sender: "ai",
-                text: aiText,
+                text: aiResponse.text,
                 timestamp: Date.now(),
             }));
             io.to(interviewId).emit("ai_transcript", {
                 role: "ai",
-                text: aiText,
+                text: aiResponse.text,
                 timestamp: Date.now(),
             });
-            lastInterviewerQuestion = aiText;
-            scheduleQuestionRepeat();
+            lastInterviewerQuestion = aiResponse.text;
+            if (aiResponse.action === "start_coding") {
+                socket.emit("coding:auto_start_requested");
+            }
+            else {
+                scheduleQuestionRepeat();
+            }
         })
             .catch((error) => {
             console.error(`Interviewer response generation failed for interview ${interviewId}:`, error);
@@ -327,7 +338,8 @@ const registerInterviewHandlers = async (io, socket) => {
         await interviewerQueue;
         await finishCoding("interview_ended");
     };
-    const finalizers = interviewCodingFinalizers.get(interviewId) ?? new Set();
+    const finalizers = interviewCodingFinalizers.get(interviewId) ??
+        new Set();
     finalizers.add(finalizeOnInterviewEnd);
     interviewCodingFinalizers.set(interviewId, finalizers);
     (0, interviewCoding_handler_1.registerCodingHandlers)({
@@ -460,7 +472,8 @@ const registerInterviewHandlers = async (io, socket) => {
                 });
                 return;
             }
-            if (interview.status === "processing" || interview.status === "completed") {
+            if (interview.status === "processing" ||
+                interview.status === "completed") {
                 io.to(interviewId).emit("interview:error", {
                     message: "This interview has already ended.",
                 });
