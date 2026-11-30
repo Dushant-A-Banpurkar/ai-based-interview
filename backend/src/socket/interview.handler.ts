@@ -27,10 +27,7 @@ import {
 dotenv.config();
 
 const redis = new Redis(process.env.REDIS_URL!);
-const interviewCodingFinalizers = new Map<
-  string,
-  Set<() => Promise<void>>
->();
+const interviewCodingFinalizers = new Map<string, Set<() => Promise<void>>>();
 
 export async function finalizeActiveCodingForInterview(
   interviewId: string,
@@ -119,6 +116,7 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
       }
 
       const finalReason = reason === "submitted" ? "submitted" : reason;
+
       try {
         await redis.rpush(
           `interview:${interviewId}:transcript`,
@@ -183,7 +181,7 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
           interviewDurationMinutes * 60 -
             Math.floor((Date.now() - interviewStartedAt) / 1000),
         );
-        const aiText = await generateInterviewerResponse(
+        const aiRespone = await generateInterviewerResponse(
           conversation,
           interviewDurationMinutes,
           remainingSeconds,
@@ -194,17 +192,21 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
           `interview:${interviewId}:transcript`,
           JSON.stringify({
             sender: "ai",
-            text: aiText,
+            text: aiRespone.text,
             timestamp: Date.now(),
           }),
         );
         io.to(interviewId).emit("ai_transcript", {
           role: "ai",
-          text: aiText,
+          text: aiRespone.text,
           timestamp: Date.now(),
         });
-        lastInterviewerQuestion = aiText;
-        scheduleQuestionRepeat();
+        lastInterviewerQuestion = aiRespone.text;
+        if (aiRespone.action === "start_coding") {
+          socket.emit("Coding:auto_start_requested");
+        } else {
+          scheduleQuestionRepeat();
+        }
       } catch (error: unknown) {
         console.error(
           `Failed to generate interview follow-up after coding for interview ${interviewId}`,
@@ -236,20 +238,24 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
 
   const scheduleCodingTimeout = (remainingSeconds: number) => {
     if (codingTimeout) clearTimeout(codingTimeout);
-    codingTimeout = setTimeout(() => {
-      void finishCoding("timed_out").catch((error: unknown) => {
-        console.error(
-          `Failed to save timed-out coding submission for interview ${interviewId}:`,
-          error,
-        );
-        io.to(interviewId).emit("coding:submission_failed", {
-          message: "Could not save your timed-out coding submission. Please try submitting again.",
+    codingTimeout = setTimeout(
+      () => {
+        void finishCoding("timed_out").catch((error: unknown) => {
+          console.error(
+            `Failed to save timed-out coding submission for interview ${interviewId}:`,
+            error,
+          );
+          io.to(interviewId).emit("coding:submission_failed", {
+            message:
+              "Could not save your timed-out coding submission. Please try submitting again.",
+          });
+          io.to(interviewId).emit("interview:error", {
+            message: "Could not save the coding submission.",
+          });
         });
-        io.to(interviewId).emit("interview:error", {
-          message: "Could not save the coding submission.",
-        });
-      });
-    }, Math.max(0, remainingSeconds) * 1000);
+      },
+      Math.max(0, remainingSeconds) * 1000,
+    );
   };
 
   const scheduleQuestionRepeat = () => {
@@ -259,7 +265,8 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
     const now = Date.now();
     if (
       pendingTranscriptSegments.length > 0 ||
-      (lastCandidateSpeechObservedAt > 0 && now - lastCandidateSpeechObservedAt < 15000)
+      (lastCandidateSpeechObservedAt > 0 &&
+        now - lastCandidateSpeechObservedAt < 15000)
     ) {
       return;
     }
@@ -300,10 +307,7 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
     }, 12000);
   };
 
-  const queueCandidateAnswer = (
-    answer: string,
-    generateResponse: boolean,
-  ) => {
+  const queueCandidateAnswer = (answer: string, generateResponse: boolean) => {
     const queuedPhaseVersion = phaseVersion;
     interviewerQueue = interviewerQueue
       .then(async () => {
@@ -350,31 +354,36 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
             Math.floor((Date.now() - interviewStartedAt) / 1000),
         );
 
-        const aiText = await generateInterviewerResponse(
+        const aiResponse = await generateInterviewerResponse(
           conversation,
           interviewDurationMinutes,
           remainingSeconds,
           interviewPromptContext,
         );
+
         if (codingActive || queuedPhaseVersion !== phaseVersion) return;
 
         await redis.rpush(
           `interview:${interviewId}:transcript`,
           JSON.stringify({
             sender: "ai",
-            text: aiText,
+            text: aiResponse.text,
             timestamp: Date.now(),
           }),
         );
         io.to(interviewId).emit("ai_transcript", {
           role: "ai",
-          text: aiText,
+          text: aiResponse.text,
           timestamp: Date.now(),
         });
-        lastInterviewerQuestion = aiText;
-        scheduleQuestionRepeat();
+        lastInterviewerQuestion = aiResponse.text;
+        if (aiResponse.action === "start_coding") {
+          socket.emit("Coding:auto_start_requested");
+        } else {
+          scheduleQuestionRepeat();
+        }
       })
-      .catch((error: unknown) => {
+      .catch((error: unknown) => { 
         console.error(
           `Interviewer response generation failed for interview ${interviewId}:`,
           error,
@@ -410,7 +419,8 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
     await finishCoding("interview_ended");
   };
   const finalizers =
-    interviewCodingFinalizers.get(interviewId) ?? new Set<() => Promise<void>>();
+    interviewCodingFinalizers.get(interviewId) ??
+    new Set<() => Promise<void>>();
   finalizers.add(finalizeOnInterviewEnd);
   interviewCodingFinalizers.set(interviewId, finalizers);
 
@@ -569,7 +579,10 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
         });
         return;
       }
-      if (interview.status === "processing" || interview.status === "completed") {
+      if (
+        interview.status === "processing" ||
+        interview.status === "completed"
+      ) {
         io.to(interviewId).emit("interview:error", {
           message: "This interview has already ended.",
         });
@@ -798,8 +811,7 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
           lastCandidateSpeechObservedAt = Date.now();
           const answer = pendingTranscriptSegments.join(" ").trim();
           pendingTranscriptSegments = [];
-          const generateResponse =
-            !pendingSpeechDuringCoding && !codingActive;
+          const generateResponse = !pendingSpeechDuringCoding && !codingActive;
           pendingSpeechDuringCoding = false;
           if (!answer) return;
 
