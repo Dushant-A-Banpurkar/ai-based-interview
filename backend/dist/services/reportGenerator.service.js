@@ -93,19 +93,6 @@ async function generateCandidateReport(data) {
     ${(JSON.stringify(data.audioTelemetryAverage), null, 2)}`;
     let rawContent;
     try {
-        const chatcompletion = await openai.chat.completions.create({
-            model: "gpt-4o-2024-08-06",
-            messages: [
-                { role: "system", content: system_prompt },
-                { role: "user", content: userContent },
-            ],
-            temperature: 0.2,
-            response_format: (0, zod_1.zodResponseFormat)(candidateReport_schema_1.CandidateReportSchema, "candidate_report"),
-        });
-        rawContent = chatcompletion.choices[0].message.content;
-    }
-    catch (openaiError) {
-        console.warn(`OpenAI failed (${openaiError.message}). Switching to Gemini...`);
         const chatcompletion = await exports.gemini.chat.completions.create({
             model: "gemini-3.5-flash-lite",
             messages: [
@@ -117,6 +104,49 @@ async function generateCandidateReport(data) {
         });
         rawContent = chatcompletion.choices[0].message.content;
     }
+    catch (geminiError) {
+        console.warn(`Gemini failed (${geminiError.message}). Switching to openai..`);
+        const chatcompletion = await openai.chat.completions.create({
+            model: "gpt-4o-2024-08-06",
+            messages: [
+                { role: "system", content: system_prompt },
+                { role: "user", content: userContent },
+            ],
+            temperature: 0.2,
+            response_format: (0, zod_1.zodResponseFormat)(candidateReport_schema_1.CandidateReportSchema, "candidate_report"),
+        });
+        rawContent = chatcompletion.choices[0].message.content;
+    }
+    // Future purpose for openai credits only
+    // try {
+    //   const chatcompletion = await openai.chat.completions.create({
+    //     model: "gpt-4o-2024-08-06",
+    //     messages: [
+    //       { role: "system", content: system_prompt },
+    //       { role: "user", content: userContent },
+    //     ],
+    //     temperature: 0.2,
+    //     response_format: zodResponseFormat(
+    //       CandidateReportSchema,
+    //       "candidate_report",
+    //     ),
+    //   });
+    //   rawContent = chatcompletion.choices[0].message.content;
+    // } catch (openaiError:any) {
+    //   console.warn(
+    //     `OpenAI failed (${openaiError.message}). Switching to Gemini...`,
+    //   );
+    //   const chatcompletion = await gemini.chat.completions.create({
+    //     model: "gemini-3.5-flash-lite",
+    //     messages: [
+    //       { role: "system", content: system_prompt },
+    //       { role: "user", content: userContent },
+    //     ],
+    //     temperature: 0.2,
+    //     response_format: { type: "json_object" },
+    //   });
+    //   rawContent = chatcompletion.choices[0].message.content;
+    // }
     if (!rawContent) {
         throw new Error("Failed to parse candidate report from AI response.");
     }
