@@ -14,6 +14,7 @@ import {
   setSandboxExecutionPending,
   updateMediaTicks,
   updateSandboxOutput,
+  setCodingStartRequested,
 } from "../slices/interviewSlice";
 
 export const socketMiddleware: Middleware = (store) => {
@@ -169,7 +170,10 @@ export const socketMiddleware: Middleware = (store) => {
             );
           },
         );
-
+        socket.on("Coding:auto_start_requested", () => {
+          store.dispatch(setCodingStartRequested());
+          socket?.emit("start_coding");
+        });
         socket.on(
           "coding:completed",
           (payload: {
@@ -179,7 +183,8 @@ export const socketMiddleware: Middleware = (store) => {
           }) => {
             store.dispatch(
               setCodingCompleted({
-                reason: payload.reason ?? payload.submissionStatus ?? "completed",
+                reason:
+                  payload.reason ?? payload.submissionStatus ?? "completed",
                 submissionStatus: payload.submissionStatus,
                 testSummary: payload.testSummary,
               }),
@@ -192,21 +197,23 @@ export const socketMiddleware: Middleware = (store) => {
           },
         );
 
-        socket.on("coding:submission_failed", (payload: { message?: string }) => {
-          store.dispatch(setCodingSubmissionState("failed"));
-          toast.error(payload.message ?? "Could not save your coding submission.");
-        });
-
         socket.on(
-          "coding:unavailable",
+          "coding:submission_failed",
           (payload: { message?: string }) => {
-            store.dispatch(
-              setCodingUnavailable(
-                payload.message ?? "No coding assignment is available.",
-              ),
+            store.dispatch(setCodingSubmissionState("failed"));
+            toast.error(
+              payload.message ?? "Could not save your coding submission.",
             );
           },
         );
+
+        socket.on("coding:unavailable", (payload: { message?: string }) => {
+          store.dispatch(
+            setCodingUnavailable(
+              payload.message ?? "No coding assignment is available.",
+            ),
+          );
+        });
 
         socket.on("meyda_tick", (metrics: any) => {
           store.dispatch(updateMediaTicks(metrics));
