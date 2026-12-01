@@ -187,7 +187,7 @@ export default function CodeSandbox() {
     sandboxResultOutput || "Run your code to see output here.";
 
   return (
-    <div className="flex h-full w-full flex-col border-l border-slate-800 bg-slate-950 selection:bg-blue-500/20">
+    <div className="flex h-full w-full flex-col bg-slate-950 selection:bg-blue-500/20">
       <section className="max-h-[34%] shrink-0 overflow-y-auto border-b border-slate-800 bg-slate-900/40 px-5 py-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -252,14 +252,14 @@ export default function CodeSandbox() {
         )}
       </section>
 
-      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/40 px-4 backdrop-blur-sm">
-        <label className="flex items-center gap-3">
-          <span className="text-sm font-medium text-slate-400">
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/40 px-3 py-2 backdrop-blur-sm sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
+        <label className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="shrink-0 text-sm font-medium text-slate-400">
             Environment:
           </span>
           <select
             aria-label="Programming language"
-            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-white transition duration-150 focus:border-blue-500 focus:outline-none"
+            className="min-w-0 max-w-44 cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white transition duration-150 focus:border-blue-500 focus:outline-none sm:px-3 sm:text-sm"
             value={language}
             onChange={handleLanguageChange}
             disabled={codingStatus !== "active" || isSubmitting}
@@ -272,12 +272,12 @@ export default function CodeSandbox() {
           </select>
         </label>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={runCode}
             disabled={isExecuting || isSubmitting || codingStatus !== "active"}
-            className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-2 py-2 text-xs font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4 sm:text-sm"
           >
             {isExecuting ? "Running…" : "Run Code"}
           </button>
@@ -285,7 +285,7 @@ export default function CodeSandbox() {
             type="button"
             onClick={submitCode}
             disabled={isSubmitting || codingStatus !== "active" || !code.trim()}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-1 items-center justify-center rounded-lg bg-blue-600 px-2 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4 sm:text-sm"
           >
             {isSubmitting
               ? "Submitting…"
