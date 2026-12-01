@@ -119,16 +119,16 @@ export default function LiveInterviewPage({ params }: PageProps) {
         ).padStart(2, "0")}`;
 
   return (
-    <div className="flex h-screen w-full bg-slate-950 text-slate-100 overflow-hidden selection:bg-blue-500/20">
-      <div className="w-1/2 border-r border-slate-800 p-6 flex flex-col bg-slate-950">
-        <header className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold bg-linear-to-r from-white to-slate-400 bg-clip-text text-transparent">
+    <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-slate-950 text-slate-100 selection:bg-blue-500/20 lg:h-dvh lg:flex-row lg:overflow-hidden">
+      <div className="flex w-full flex-col bg-slate-950 p-3 sm:p-5 lg:h-full lg:min-h-0 lg:w-1/2 lg:border-r lg:border-slate-800 lg:p-6">
+        <header className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <h2 className="min-w-0 text-lg font-semibold bg-linear-to-r from-white to-slate-400 bg-clip-text text-transparent sm:text-xl">
             Session ID:{" "}
-            <span className="font-mono text-base text-slate-400">
+            <span className="mt-1 block break-all font-mono text-sm text-slate-400 sm:break-normal">
               {interviewId}
             </span>
           </h2>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <div
               aria-live="off"
               aria-label={`Interview time remaining: ${formattedRemainingTime}`}
@@ -140,7 +140,7 @@ export default function LiveInterviewPage({ params }: PageProps) {
             >
               Time left: {formattedRemainingTime}
             </div>
-            <div className="flex items-center gap-3 bg-slate-900/60 border border-slate-800 rounded-full px-3 py-1.5 shadow-inner">
+            <div className="flex min-h-10 items-center gap-2 rounded-full border border-slate-800 bg-slate-900/60 px-3 py-1.5 shadow-inner sm:gap-3">
               <span
                 className={`h-2.5 w-2.5 rounded-full shadow-lg transition-all duration-300 ${
                   isListening
@@ -152,21 +152,21 @@ export default function LiveInterviewPage({ params }: PageProps) {
                 {isListening ? "Mic Live (Meyda Active)" : "Mic Inactive"}
               </span>
             </div>
-              <button
-                type="button"
-                onClick={() => {
-                  endAttempted.current = true;
-                  endInterviewMutation(interviewId, {
-                    onSuccess: () => {
-                      router.replace(`/interview/${interviewId}/report`);
-                    },
-                  });
-                }}
-                disabled={interviewEnded || endInterview.isPending}
-                className="rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-red-300 transition hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {endInterview.isPending ? "Ending..." : "End Interview"}
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                endAttempted.current = true;
+                endInterviewMutation(interviewId, {
+                  onSuccess: () => {
+                    router.replace(`/interview/${interviewId}/report`);
+                  },
+                });
+              }}
+              disabled={interviewEnded || endInterview.isPending}
+              className="whitespace-nowrap rounded-xl border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-red-300 transition hover:bg-red-900/40 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {endInterview.isPending ? "Ending..." : "End Interview"}
+            </button>
           </div>
         </header>
 
@@ -201,7 +201,7 @@ export default function LiveInterviewPage({ params }: PageProps) {
           </div>
         )}
 
-        <div className="flex-1 bg-slate-900/40 rounded-xl p-5 border border-slate-800/80 mb-6 overflow-y-auto shadow-inner backdrop-blur-sm">
+        <div className="mb-4 h-[52dvh] min-h-72 flex-none overflow-y-auto rounded-xl border border-slate-800/80 bg-slate-900/40 p-3 shadow-inner backdrop-blur-sm sm:p-5 lg:mb-6 lg:h-auto lg:min-h-0 lg:flex-1">
           <div className="space-y-4" aria-live="polite">
             {transcript.length === 0 && !candidateDraft ? (
               <p className="text-slate-500 text-xs tracking-wide italic animate-pulse">
@@ -241,7 +241,7 @@ export default function LiveInterviewPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="space-y-3 bg-slate-900/20 p-4 rounded-xl border border-slate-900 shadow-inner">
+        <div className="space-y-3 rounded-xl border border-slate-900 bg-slate-900/20 p-3 shadow-inner sm:p-4">
           <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
             Real-Time Acoustic Telemetry
           </p>
@@ -249,7 +249,7 @@ export default function LiveInterviewPage({ params }: PageProps) {
         </div>
       </div>
 
-      <div className="w-1/2 flex flex-col bg-slate-950">
+      <div className="flex h-[80dvh] min-h-[30rem] w-full flex-col border-t border-slate-800 bg-slate-950 lg:h-full lg:min-h-0 lg:w-1/2 lg:border-l lg:border-t-0">
         {codingStatus === "active" || phase === "live_coding" ? (
           <CodeSandbox />
         ) : codingStatus === "completed" ? (
