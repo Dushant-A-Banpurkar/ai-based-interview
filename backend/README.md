@@ -70,6 +70,7 @@ npm run test:coverage
 | `GET` | `/ready` | Readiness check; returns `503` until MongoDB is connected. |
 | `POST` | `/api/interviews/createinterviewsession` | Create an interview session. |
 | `POST` | `/api/interviews/:interviewId/end` | End a session and queue report generation. |
+| `GET` | `/api/interviews/history?candidateId=<id>` | Get up to 20 recent sessions for a candidate. |
 | `GET` | `/api/interviews/:interviewId/status` | Get a session's current status. |
 | `GET` | `/api/interviews/:interviewId/report` | Retrieve its generated report. |
 
