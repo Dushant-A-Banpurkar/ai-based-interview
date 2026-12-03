@@ -18,7 +18,13 @@ Set `frontend/.env.local`:
 ```dotenv
 NEXT_PUBLIC_BACKEND_API=http://localhost:5000
 NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
+NEXT_PUBLIC_AUTH_BACKUP_API=https://your-backup-auth-api.example
+NEXT_PUBLIC_BACKEND_BACKUP_API=https://your-backup-backend.example
 ```
+
+`NEXT_PUBLIC_AUTH_BACKUP_API` and `NEXT_PUBLIC_BACKEND_BACKUP_API` are optional
+failover URLs. Interview requests also probe `/ready` and skip unavailable
+backends.
 
 The backend, MongoDB, and Redis must also be running. See the repository
 [README](../README.md) for backend environment variables and service setup.
