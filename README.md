@@ -60,7 +60,7 @@ frontend/
   - OpenAI or Gemini for live interviewer responses; OpenAI is also used for evaluation reports.
   - Deepgram for live speech transcription.
   - Judge0-compatible service for code execution and private-test verification. Set `JUDGE0_URL` to the URL reachable from the backend.
-  - AWS credentials, region, and an S3 bucket if using recording storage.
+  - Cloudflare R2 credentials and a bucket if using recording storage.
 - A modern browser with microphone access for the live interview experience.
 
 ## Installation
@@ -94,8 +94,11 @@ DEEPGRAM_API_KEY=your-deepgram-api-key
 JUDGE0_API_KEY=your-judge0-rapidapi-key
 JUDGE0_URL=http://localhost:2358
 
-AWS_REGION=your-aws-region
-S3_Bucket_NAME=your-s3-bucket-name
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
+R2_BUCKET_NAME=your-r2-bucket-name
+FRONTEND_ORIGINS=http://localhost:3000
 ```
 
 | Variable | Required for | Notes |
@@ -111,18 +114,22 @@ S3_Bucket_NAME=your-s3-bucket-name
 | `DEEPGRAM_API_KEY` | Speech transcription | Used by the Socket.IO interview handler. Backend startup checks that this value is present. |
 | `JUDGE0_URL` | Sandbox and assignment tests | Optional; defaults to `http://localhost:2358`. Must be reachable from the backend. |
 | `JUDGE0_API_KEY` | RapidAPI-hosted Judge0, if used | The current socket handler sends requests to `JUDGE0_URL`; configure any required provider headers if using a hosted service. |
-| `AWS_REGION`, `S3_Bucket_NAME` | Recording storage | AWS SDK credentials must also be available through the standard AWS credential chain (for example, environment credentials or an assigned role). |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` | Recording storage | Credentials are used by the recording worker to upload raw interview audio to Cloudflare R2. |
+| `FRONTEND_ORIGINS` | CORS and Socket.IO | Optional comma-separated additional browser origins. |
+| `RENDER`, `RENDER_BACKUP` | Deployment keep-alive | Optional URLs pinged periodically by the backend process. |
 
-Deepgram is required for live speech transcription. Configure at least one interviewer AI provider (`OPENAI_API_KEY` or `GEMINI_API_KEY`); if both are configured, Gemini is tried when OpenAI fails. A provider HTTP 429 generally means the account is rate-limited or out of quota—check that provider's usage, billing, and model access. OpenAI, Judge0, and AWS credentials are feature-specific; configure them for the features you use. MongoDB is required for the API to start, and Redis is required for real-time/queue features.
+Deepgram is required for live speech transcription. Configure at least one interviewer AI provider (`OPENAI_API_KEY` or `GEMINI_API_KEY`); if both are configured, Gemini is tried when OpenAI fails. A provider HTTP 429 generally means the account is rate-limited or out of quota—check that provider's usage, billing, and model access. OpenAI, Judge0, and Cloudflare R2 credentials are feature-specific; configure them for the features you use. MongoDB is required for the API to start, and Redis is required for real-time/queue features.
 
 ### Frontend environment
 
 ```dotenv
 NEXT_PUBLIC_BACKEND_API=http://localhost:5000
 NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
+NEXT_PUBLIC_AUTH_BACKUP_API=https://your-backup-auth-api.example
+NEXT_PUBLIC_BACKEND_BACKUP_API=https://your-backup-backend.example
 ```
 
-`NEXT_PUBLIC_SOCKET_URL` is used for the backend host by interview and socket code. `NEXT_PUBLIC_BACKEND_API` is referenced by the login and signup hooks. These values are public and must never contain secrets. The API URL conventions are not fully consistent across the current frontend; see [Current implementation notes](#current-implementation-notes).
+`NEXT_PUBLIC_SOCKET_URL` is used for Socket.IO and primary interview API requests. `NEXT_PUBLIC_BACKEND_API` is used for authentication. The optional backup variables provide failover URLs for authentication and interview API requests. These values are public and must never contain secrets.
 
 ## Running locally
 
@@ -162,7 +169,7 @@ docker compose up --build
 
 The frontend is built from its Docker image without a host bind mount, keeping `.next` inside the container and avoiding host/container ownership conflicts. Although the frontend Dockerfile sets `USER node`, the current Compose service explicitly overrides that user to `root`; remove that override if you want Compose to run the container as the non-root image user. Rebuild the frontend image after changing frontend source. The backend source is bind-mounted for development.
 
-The report worker is loaded by the backend after MongoDB connects and consumes the `interview-process` queue. The separate recording worker in `src/queues/interview.queue.ts` uses `interview-processing` and requires AWS/S3 configuration.
+The report worker is loaded by the backend after MongoDB connects and consumes the `interview-process` queue. The separate recording worker in `src/queues/interview.queue.ts` uses `interview-processing` and requires Cloudflare R2 configuration.
 
 ## Usage
 
@@ -178,12 +185,14 @@ The backend currently exposes these HTTP routes:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Check that the API process is responding. |
-| `POST` | `/api/interviews/createinterviewsession` | Create an interview. Accepts multipart form data; an optional resume PDF is sent in the `file` field. |
+| `GET` | `/ready` | Check whether MongoDB is connected. |
+| `POST` | `/api/interviews/createinterviewsession` | Create an interview. Accepts multipart form data; an optional resume PDF is sent in the `pdf` field. |
 | `POST` | `/api/interviews/:interviewId/end` | Mark an interview as processing and enqueue post-interview work. |
+| `GET` | `/api/interviews/history?candidateId=<id>` | Retrieve up to 20 recent interviews for a candidate. |
 | `GET` | `/api/interviews/:interviewId/status` | Intended to return interview status. |
 | `GET` | `/api/interviews/:interviewId/report` | Retrieve a generated report. |
 
-Interview creation requires `candidateId`, `roleTitle`, and `jobDescription`. Optional fields include `targetSkills` (string array), `difficultyMode` (`beginner`, `medium`, `hard`, or `extreme`), `enableSandbox` (boolean), and `allowedLanguages` (string array). For multipart requests, send arrays as JSON-encoded strings. The API responds with an `interviewId`.
+Interview creation requires `candidateId`, `roleTitle`, and `jobDescription`. Optional fields include `targetSkills` (string array), `difficultyMode` (`beginner`, `medium`, `hard`, or `extreme`), `durationMinutes` (`15`, `30`, or `50`), `enableSandbox` (boolean), `allowedLanguages` (string array), and a resume PDF uploaded as the `pdf` field. For multipart requests, send arrays as JSON-encoded strings. The API responds with an `interviewId`.
 
 Example health check:
 
