@@ -31,13 +31,17 @@ describe("coding assignment selection", () => {
     );
   });
 
-  it("does not select an assignment when the target skills do not match", () => {
+  it("uses a beginner fallback when target skills do not match the catalog", () => {
     expect(
       selectCodingAssignment({
         ...context,
         targetSkills: ["HTML"],
       }),
-    ).toBeNull();
+    ).toMatchObject({
+      public: {
+        problemId: "count-positive-numbers",
+      },
+    });
   });
 
   it("keeps private tests out of the client assignment", () => {
