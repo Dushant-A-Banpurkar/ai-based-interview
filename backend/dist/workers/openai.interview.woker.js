@@ -136,6 +136,71 @@ function aggregateMeydaTelemetry(frames) {
         sampleCount: count,
     };
 }
+function clampNumber(value, minimum, maximum, fallback) {
+    return typeof value === "number" && Number.isFinite(value)
+        ? Math.min(maximum, Math.max(minimum, value))
+        : fallback;
+}
+function normalizeQuestionScore(value) {
+    if (typeof value !== "number" || !Number.isFinite(value))
+        return 5;
+    const normalized = value > 10 && value <= 100 ? Math.round(value / 10) : value;
+    return clampNumber(normalized, 1, 10, 5);
+}
+function normalizeReport(parsedReport) {
+    const recommendations = ["Strong Hire", "Hire", "No Hire", "Strong Reject"];
+    const recommendation = recommendations.includes(parsedReport?.recommendation)
+        ? parsedReport.recommendation
+        : "No Hire";
+    const technicalEvaluation = parsedReport?.technicalEvaluation ?? {};
+    const communicationEvaluation = parsedReport?.communicationEvaluation ?? {};
+    const questionBreakdown = Array.isArray(parsedReport?.questionBreakdown)
+        ? parsedReport.questionBreakdown
+            .filter((item) => item && typeof item.questionText === "string")
+            .map((item) => ({
+            questionText: item.questionText,
+            candidateResponseSummary: typeof item.candidateResponseSummary === "string"
+                ? item.candidateResponseSummary
+                : "No candidate response summary was available.",
+            score: normalizeQuestionScore(item.score),
+            keyTakeaway: typeof item.keyTakeaway === "string"
+                ? item.keyTakeaway
+                : "This response was included in the interview evaluation.",
+        }))
+        : [];
+    return {
+        overallScore: clampNumber(parsedReport?.overallScore, 0, 100, 50),
+        recommendation,
+        executiveSummary: typeof parsedReport?.executiveSummary === "string"
+            ? parsedReport.executiveSummary
+            : "The interview session was completed.",
+        technicalEvaluation: {
+            score: clampNumber(technicalEvaluation.score, 1, 100, 50),
+            codeAnalysis: typeof technicalEvaluation.codeAnalysis === "string"
+                ? technicalEvaluation.codeAnalysis
+                : "No technical analysis was generated.",
+            strengths: Array.isArray(technicalEvaluation.strengths)
+                ? technicalEvaluation.strengths.filter((item) => typeof item === "string")
+                : ["Interview activity was recorded."],
+            improvements: Array.isArray(technicalEvaluation.improvements)
+                ? technicalEvaluation.improvements.filter((item) => typeof item === "string")
+                : ["Configure an AI provider for a richer summary."],
+        },
+        communicationEvaluation: {
+            score: clampNumber(communicationEvaluation.score, 1, 10, 5),
+            clarityAndStructure: typeof communicationEvaluation.clarityAndStructure === "string"
+                ? communicationEvaluation.clarityAndStructure
+                : "No communication analysis was generated.",
+            deliveryAndConfidence: typeof communicationEvaluation.deliveryAndConfidence === "string"
+                ? communicationEvaluation.deliveryAndConfidence
+                : "No delivery analysis was generated.",
+        },
+        redFlags: Array.isArray(parsedReport?.redFlags)
+            ? parsedReport.redFlags.filter((item) => typeof item === "string")
+            : [],
+        questionBreakdown,
+    };
+}
 async function processInterviewJob(interviewId) {
     console.log(`[Worker] Starting report generation for interview: ${interviewId}`);
     const [rawTelemetry, rawTranscript, rawCode, durableSubmissions] = await Promise.all([
@@ -176,7 +241,7 @@ Return a JSON object conforming strictly to this structure:
   "recommendation": "Strong Hire" | "Hire" | "No Hire" | "Strong Reject",
   "executiveSummary": string,
   "technicalEvaluation": {
-    "score": number,
+    "score": number (0-10),
     "codeAnalysis": string,
     "strengths": string[],
     "improvements": string[]
@@ -239,24 +304,7 @@ Return a JSON object conforming strictly to this structure:
             }
         }
     }
-    const normalizedReport = {
-        overallScore: parsedReport?.overallScore ?? 50,
-        recommendation: parsedReport?.recommendation ?? "No Hire",
-        executiveSummary: parsedReport?.executiveSummary ?? "",
-        technicalEvaluation: parsedReport?.technicalEvaluation ?? {
-            score: 50,
-            codeAnalysis: "No technical analysis was generated.",
-            strengths: ["Interview activity was recorded."],
-            improvements: ["Configure an AI provider for a richer summary."],
-        },
-        communicationEvaluation: parsedReport?.communicationEvaluation ?? {
-            score: 5,
-            clarityAndStructure: "No communication analysis was generated.",
-            deliveryAndConfidence: "No delivery analysis was generated.",
-        },
-        redFlags: parsedReport?.redFlags ?? [],
-        questionBreakdown: parsedReport?.questionBreakdown ?? [],
-    };
+    const normalizedReport = normalizeReport(parsedReport);
     const savedReport = await candidateReport_model_1.CandidateReportModel.create({
         interviewId,
         overallScore: normalizedReport.overallScore,
