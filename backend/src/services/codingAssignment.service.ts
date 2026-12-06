@@ -157,7 +157,7 @@ export function selectCodingAssignment(
       ),
   );
 
-  const best = eligible
+  const bestMatch = eligible
     .map((assignment) => ({
       assignment,
       score: scoreAssignment(assignment.public, context),
@@ -171,7 +171,20 @@ export function selectCodingAssignment(
     )
     .sort((a, b) => b.score - a.score)[0]?.assignment;
 
-  return best ? structuredClone(best) : null;
+  if (bestMatch) return structuredClone(bestMatch);
+
+  // Coding was enabled, but the role or target skills may not overlap the
+  // small built-in assignment catalog. In that case, select the most
+  // beginner-friendly assignment for an enabled language rather than
+  // silently leaving the interview stuck at "start_coding".
+  const fallback = [...eligible].sort((a, b) => {
+    const difficultyDifference =
+      difficultyRank[a.public.difficulty] - difficultyRank[b.public.difficulty];
+    if (difficultyDifference !== 0) return difficultyDifference;
+    return b.public.timeLimitSeconds - a.public.timeLimitSeconds;
+  })[0];
+
+  return fallback ? structuredClone(fallback) : null;
 }
 
 export function toClientAssignment(
