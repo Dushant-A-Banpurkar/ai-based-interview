@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -10,6 +10,7 @@ import {
   WifiOff,
   Mic,
   MicOff,
+  ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,11 +25,112 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import AudioVisualizer from "@/src/components/interview/AudioVisualizer";
 
+interface PreparationQuestion {
+  question: string;
+  answer: string;
+}
+
+const generalPreparationQuestions: PreparationQuestion[] = [
+  {
+    question: "Tell me about yourself.",
+    answer:
+      "Use a 60-second structure: present role and experience, two relevant achievements, and why this role interests you. Keep it specific and end with your best fit for the job.",
+  },
+  {
+    question: "Why do you want this role?",
+    answer:
+      "Connect the role to 2-3 real responsibilities in the job description. Explain which of your skills match and what you want to learn, using a specific example when possible.",
+  },
+  {
+    question: "What is your greatest strength?",
+    answer:
+      "Choose one strength directly relevant to the role, give a concise work example, and explain its measurable impact. Avoid listing generic traits without evidence.",
+  },
+  {
+    question: "What is a weakness you are actively improving?",
+    answer:
+      "Choose a real but manageable weakness, explain how you recognized it, and describe the current steps, feedback process, and measurable improvement.",
+  },
+  {
+    question: "Describe a difficult technical problem you solved.",
+    answer:
+      "Use STAR: Situation, Task, Action, and Result. Explain your reasoning, alternatives considered, tools used, and verified outcome rather than only describing the technology.",
+  },
+  {
+    question: "How do you handle disagreement with a teammate?",
+    answer:
+      "Focus on understanding the concern, using shared requirements and evidence, proposing a test or review, and documenting the decision. Keep the example respectful and outcome-focused.",
+  },
+  {
+    question: "How do you prioritize work with competing deadlines?",
+    answer:
+      "Explain how you clarify impact and deadlines, assess dependencies and risk, communicate tradeoffs early, and update stakeholders as priorities change.",
+  },
+  {
+    question: "Why should we hire you?",
+    answer:
+      "Summarize the role's key needs, map 2-3 of your strongest qualifications to them, and close with a concrete result or example that supports the fit.",
+  },
+];
+
+function getSkillQuestions(skills: string[]): PreparationQuestion[] {
+  const normalizedSkills = skills.map((skill) => skill.toLowerCase());
+  const matches: PreparationQuestion[] = [];
+
+  if (normalizedSkills.some((skill) => ["javascript", "typescript", "react", "frontend", "node"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How do you improve frontend performance?",
+      answer:
+        "Measure first, then address high-impact areas: reduce expensive renders, split bundles, optimize images, memoize only when justified, and verify improvements with profiling and Core Web Vitals.",
+    });
+  }
+  if (normalizedSkills.some((skill) => ["node", "api", "backend", "express", "rest"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How would you design a secure REST API?",
+      answer:
+        "Cover authentication and authorization, input validation, least-privilege access, rate limiting, safe error responses, structured logging, pagination, and idempotency for unsafe retries.",
+    });
+  }
+  if (normalizedSkills.some((skill) => ["database", "mongodb", "sql", "postgres", "mysql"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How do you improve a slow database query?",
+      answer:
+        "Reproduce and inspect the execution plan, verify indexing and cardinality, reduce unnecessary joins or scans, paginate correctly, and measure the result after changing the query or schema.",
+    });
+  }
+  if (normalizedSkills.some((skill) => ["system design", "architecture", "microservices", "distributed"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How do you begin a system design interview?",
+      answer:
+        "Clarify users and requirements, estimate scale, define APIs and core data, draw major components, identify bottlenecks and tradeoffs, then discuss reliability, caching, security, and monitoring.",
+    });
+  }
+  if (normalizedSkills.some((skill) => ["python", "data", "machine learning", "ai"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How do you validate a data or AI-driven solution?",
+      answer:
+        "Define success metrics and a baseline, split or sample data appropriately, prevent leakage, test edge cases and bias, and compare offline validation with safe real-world monitoring.",
+    });
+  }
+  if (normalizedSkills.some((skill) => ["git", "docker", "kubernetes", "devops", "ci/cd", "aws"].some((item) => skill.includes(item)))) {
+    matches.push({
+      question: "How do you make deployments safer?",
+      answer:
+        "Use automated CI checks, small changes, environment parity, rollbacks, health checks, staged or canary releases, secrets management, and observable deployment metrics.",
+    });
+  }
+
+  return matches.slice(0, 4);
+}
+
 export default function SetupPage() {
   const params = useParams();
   const router = useRouter();
   const dispatch = useDispatch();
   const interviewId = params.id as string;
+  const [openPreparationQuestion, setOpenPreparationQuestion] = useState<
+    number | null
+  >(0);
 
   const {
     data: interviewData,
@@ -143,10 +245,15 @@ const {
     typeof liveRms === "number" ? liveRms.toFixed(4) : "0.0000";
 
   const isReady = connectionStatus === "connected" && isListening && !micError;
+  const preparationQuestions = [
+    ...generalPreparationQuestions,
+    ...getSkillQuestions(interviewData.targetSkills ?? []),
+  ].slice(0, 10);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-white selection:bg-blue-500/30 selection:text-blue-200">
-      <div className="grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-5">
+      <div className="w-full max-w-5xl space-y-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-5">
         <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/60 p-8 shadow-2xl backdrop-blur-md md:col-span-3">
           <div className="pointer-events-none absolute right-0 top-0 p-6 opacity-5">
             <Sparkles className="size-48 text-blue-500" />
@@ -272,6 +379,56 @@ const {
             </div>
           )}
         </div>
+      </div>
+      <section className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-5 shadow-2xl backdrop-blur-md sm:p-7">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-400">
+              Quick preparation
+            </p>
+            <h2 className="mt-2 text-xl font-semibold text-white">
+              Common questions and strong answer structure
+            </h2>
+          </div>
+          <span className="rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-xs text-slate-400">
+            {interviewData.difficultyMode ?? "medium"} difficulty
+          </span>
+        </div>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {preparationQuestions.map((item, index) => {
+            const isOpen = openPreparationQuestion === index;
+            return (
+              <article
+                key={item.question}
+                className="self-start rounded-xl border border-slate-800/80 bg-slate-950/45"
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    setOpenPreparationQuestion(isOpen ? null : index)
+                  }
+                  className="flex w-full items-start justify-between gap-4 p-4 text-left"
+                >
+                  <span className="text-sm font-medium leading-6 text-slate-200">
+                    {item.question}
+                  </span>
+                  <ChevronDown
+                    className={`mt-1 size-4 shrink-0 text-slate-500 transition-transform ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <p className="border-t border-slate-800 px-4 py-4 text-sm leading-6 text-slate-400">
+                    {item.answer}
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
       </div>
     </main>
   );
