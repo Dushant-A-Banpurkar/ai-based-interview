@@ -7,6 +7,8 @@ export interface InterviewStatusResponse {
   interviewId: string;
   status: "scheduled" | "live" | "processing" | "completed";
   roleTitle: string;
+  targetSkills: string[];
+  difficultyMode: "beginner" | "medium" | "hard" | "extreme";
   durationMinutes: number;
   interviewStartedAt: string | null;
 }
