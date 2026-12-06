@@ -178,7 +178,7 @@ export async function getInterviewStatus(
 
     const interview = await InterviewModel.findById(
       interviewId,
-      "status roleTitle createdAt durationMinutes interviewStartedAt",
+      "status roleTitle targetSkills difficultyMode createdAt durationMinutes interviewStartedAt",
     );
     if (!interview) {
       res.status(404).json({ error: "Interview session not found." });
@@ -190,6 +190,8 @@ export async function getInterviewStatus(
       interviewId: interview._id,
       status: interview.status,
       roleTitle: interview.roleTitle,
+      targetSkills: interview.targetSkills,
+      difficultyMode: interview.difficultyMode,
       durationMinutes: interview.durationMinutes,
       interviewStartedAt: interview.interviewStartedAt,
     });
