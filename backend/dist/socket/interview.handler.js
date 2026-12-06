@@ -165,7 +165,7 @@ const registerInterviewHandlers = async (io, socket) => {
                 }
                 const remainingSeconds = Math.max(0, interviewDurationMinutes * 60 -
                     Math.floor((Date.now() - interviewStartedAt) / 1000));
-                const aiRespone = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingSeconds, interviewPromptContext);
+                const aiRespone = await (0, interviewAssistant_service_1.generateInterviewerResponse)(conversation, interviewDurationMinutes, remainingSeconds, interviewPromptContext, codingContext);
                 await redis.rpush(`interview:${interviewId}:transcript`, JSON.stringify({
                     sender: "ai",
                     text: aiRespone.text,
@@ -302,7 +302,7 @@ const registerInterviewHandlers = async (io, socket) => {
             });
             lastInterviewerQuestion = aiResponse.text;
             if (aiResponse.action === "start_coding") {
-                socket.emit("coding:auto_start_requested");
+                socket.emit("Coding:auto_start_requested");
             }
             else {
                 scheduleQuestionRepeat();

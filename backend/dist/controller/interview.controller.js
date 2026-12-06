@@ -141,7 +141,7 @@ async function getInterviewStatus(req, res) {
             return;
         }
         const { interviewId } = validationResult.data;
-        const interview = await interview_model_1.InterviewModel.findById(interviewId, "status roleTitle createdAt durationMinutes interviewStartedAt");
+        const interview = await interview_model_1.InterviewModel.findById(interviewId, "status roleTitle targetSkills difficultyMode createdAt durationMinutes interviewStartedAt");
         if (!interview) {
             res.status(404).json({ error: "Interview session not found." });
             return;
@@ -151,6 +151,8 @@ async function getInterviewStatus(req, res) {
             interviewId: interview._id,
             status: interview.status,
             roleTitle: interview.roleTitle,
+            targetSkills: interview.targetSkills,
+            difficultyMode: interview.difficultyMode,
             durationMinutes: interview.durationMinutes,
             interviewStartedAt: interview.interviewStartedAt,
         });

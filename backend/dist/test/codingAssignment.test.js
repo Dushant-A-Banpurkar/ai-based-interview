@@ -24,11 +24,15 @@ const context = {
         (0, vitest_1.expect)(assignment?.public.problemId).toBe("count-positive-numbers");
         (0, vitest_1.expect)(assignment?.public.timeLimitSeconds).toBeLessThanOrEqual(context.codingTimeLimitSeconds);
     });
-    (0, vitest_1.it)("does not select an assignment when the target skills do not match", () => {
+    (0, vitest_1.it)("uses a beginner fallback when target skills do not match the catalog", () => {
         (0, vitest_1.expect)((0, codingAssignment_service_1.selectCodingAssignment)({
             ...context,
             targetSkills: ["HTML"],
-        })).toBeNull();
+        })).toMatchObject({
+            public: {
+                problemId: "count-positive-numbers",
+            },
+        });
     });
     (0, vitest_1.it)("keeps private tests out of the client assignment", () => {
         const assignment = (0, codingAssignment_service_1.selectCodingAssignment)(context);
