@@ -184,6 +184,12 @@ async function requestGemini(messages: ChatCompletionMessageParam[]) {
       content: rawContent,
     });
   }
+  console.info("[Gemini token usage]",{
+    model:completion.model,
+    inputTokens:completion.usage?.prompt_tokens,
+    outputTokens:completion.usage?.completion_tokens,
+    totalTokens:completion.usage?.total_tokens
+  })
   return parseInterviewerResponse(rawContent?.trim());
 }
 
@@ -218,7 +224,7 @@ export async function generateInterviewerResponse(
   if (process.env.GEMINI_API_KEY) {
     hasConfiguredProvider = true;
     try {
-      return await requestGemini(messages);
+      return await requestGemini(messages)
     } catch (geminiError) {
       providerErrors.push({ provider: "Gemini", error: geminiError });
       console.warn(
