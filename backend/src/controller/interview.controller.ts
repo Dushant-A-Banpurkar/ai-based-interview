@@ -145,6 +145,9 @@ export async function endInterviewSession(
     await interviewReportQueue.add("generate-report", {
       interviewId: interview._id.toString(),
       candidateId: interview.candidateId,
+    }, {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 5000 },
     });
 
     res.status(200).json({
