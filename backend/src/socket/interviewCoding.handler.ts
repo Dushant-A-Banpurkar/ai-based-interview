@@ -24,6 +24,7 @@ interface CodingHandlerContext {
   interviewDurationMinutes: number | null;
   interviewStartedAt: number | null;
   codingAssignment: StoredCodingAssignment | null;
+  markCodingExerciseStarted: () => void;
   allowedLanguages: string[];
   enableSandbox: boolean;
   codingActive: boolean;
@@ -120,6 +121,7 @@ export function registerCodingHandlers(context: CodingHandlerContext): void {
       }
 
       context.codingActive = true;
+      context.markCodingExerciseStarted();
       context.phaseVersion += 1;
       context.latestCode = interview.codingDraft ?? "";
       context.latestLanguage = interview.codingLanguage ?? "javascript";

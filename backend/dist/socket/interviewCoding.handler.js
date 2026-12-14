@@ -70,6 +70,7 @@ function registerCodingHandlers(context) {
                 return;
             }
             context.codingActive = true;
+            context.markCodingExerciseStarted();
             context.phaseVersion += 1;
             context.latestCode = interview.codingDraft ?? "";
             context.latestLanguage = interview.codingLanguage ?? "javascript";
