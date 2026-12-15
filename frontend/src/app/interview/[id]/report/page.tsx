@@ -16,15 +16,18 @@ export default function ReportDashboard() {
     isLoading: isStatusLoading,
     isError: isStatusError,
   } = useInterviewStatus(interviewId);
-  const [processingTimeout, setProcessingTimeout] = useState(false);
+  const [processingTimeoutInterviewId, setProcessingTimeoutInterviewId] =
+    useState<string | null>(null);
 
   useEffect(() => {
     if (!report && (interviewStatus?.status === "processing" || isLoading)) {
-      const timeoutId = setTimeout(() => setProcessingTimeout(true), 25000);
+      const timeoutId = setTimeout(
+        () => setProcessingTimeoutInterviewId(interviewId),
+        25000,
+      );
       return () => clearTimeout(timeoutId);
     }
-    setProcessingTimeout(false);
-  }, [interviewStatus?.status, isLoading, report]);
+  }, [interviewId, interviewStatus?.status, isLoading, report]);
 
   if (
     isLoading ||
@@ -32,13 +35,13 @@ export default function ReportDashboard() {
       !isStatusError &&
       (isStatusLoading || interviewStatus?.status === "processing"))
   ) {
-    if (processingTimeout) {
+    if (processingTimeoutInterviewId === interviewId) {
       return (
-        <div className="flex h-screen items-center justify-center bg-slate-950 text-red-400">
-          <div className="max-w-md rounded-xl border border-red-500/30 bg-red-950/20 p-6 text-center">
-            <p className="text-lg font-semibold">Interview report is taking longer than expected.</p>
+        <div className="flex h-screen items-center justify-center bg-slate-950">
+            <div className="max-w-md rounded-xl border border-amber-500/30 bg-amber-950/20 p-6 text-center text-amber-300">
+              <p className="text-lg font-semibold">Your report is still being generated.</p>
             <p className="mt-2 text-sm text-slate-300">
-              The interview ended, but the report has not been generated yet. Please refresh or try again later.
+                This page checks for the report automatically. Keep it open and it will appear when processing finishes.
             </p>
           </div>
         </div>
