@@ -3,6 +3,7 @@ import Redis from "ioredis";
 import OpenAI from "openai";
 import { CandidateReportModel } from "../model/candidateReport.model";
 import { CodeSubmissionModel, InterviewModel } from "../model/interview.model";
+import { normalizeCandidateReport } from "../services/normalizeCandidateReport";
 import { Job, Worker } from "bullmq";
 
 dotenv.config();
@@ -270,24 +271,7 @@ Return a JSON object conforming strictly to this structure:
     }
   }
 
-  const normalizedReport = {
-    overallScore: parsedReport?.overallScore ?? 50,
-    recommendation: parsedReport?.recommendation ?? "No Hire",
-    executiveSummary: parsedReport?.executiveSummary ?? "",
-    technicalEvaluation: parsedReport?.technicalEvaluation ?? {
-      score: 50,
-      codeAnalysis: "No technical analysis was generated.",
-      strengths: ["Interview activity was recorded."],
-      improvements: ["Configure an AI provider for a richer summary."],
-    },
-    communicationEvaluation: parsedReport?.communicationEvaluation ?? {
-      score: 5,
-      clarityAndStructure: "No communication analysis was generated.",
-      deliveryAndConfidence: "No delivery analysis was generated.",
-    },
-    redFlags: parsedReport?.redFlags ?? [],
-    questionBreakdown: parsedReport?.questionBreakdown ?? [],
-  };
+  const normalizedReport = normalizeCandidateReport(parsedReport);
 
   const savedReport = await CandidateReportModel.create({
     interviewId,

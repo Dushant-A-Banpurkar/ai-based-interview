@@ -43,6 +43,7 @@ const ioredis_1 = __importDefault(require("ioredis"));
 const openai_1 = __importDefault(require("openai"));
 const candidateReport_model_1 = require("../model/candidateReport.model");
 const interview_model_1 = require("../model/interview.model");
+const normalizeCandidateReport_1 = require("../services/normalizeCandidateReport");
 const bullmq_1 = require("bullmq");
 dotenv.config();
 const redisClient = new ioredis_1.default(process.env.REDIS_URL, {
@@ -239,24 +240,7 @@ Return a JSON object conforming strictly to this structure:
             }
         }
     }
-    const normalizedReport = {
-        overallScore: parsedReport?.overallScore ?? 50,
-        recommendation: parsedReport?.recommendation ?? "No Hire",
-        executiveSummary: parsedReport?.executiveSummary ?? "",
-        technicalEvaluation: parsedReport?.technicalEvaluation ?? {
-            score: 50,
-            codeAnalysis: "No technical analysis was generated.",
-            strengths: ["Interview activity was recorded."],
-            improvements: ["Configure an AI provider for a richer summary."],
-        },
-        communicationEvaluation: parsedReport?.communicationEvaluation ?? {
-            score: 5,
-            clarityAndStructure: "No communication analysis was generated.",
-            deliveryAndConfidence: "No delivery analysis was generated.",
-        },
-        redFlags: parsedReport?.redFlags ?? [],
-        questionBreakdown: parsedReport?.questionBreakdown ?? [],
-    };
+    const normalizedReport = (0, normalizeCandidateReport_1.normalizeCandidateReport)(parsedReport);
     const savedReport = await candidateReport_model_1.CandidateReportModel.create({
         interviewId,
         overallScore: normalizedReport.overallScore,
