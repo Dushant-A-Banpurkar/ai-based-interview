@@ -103,6 +103,9 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
         }
         return;
       }
+      if (interviewPromptContext) {
+        interviewPromptContext.codingExerciseAvailable = false;
+      }
 
       const timeSpentSeconds = submission.timeSpentSeconds ?? 0;
       const assignment = codingAssignment.public;
@@ -438,6 +441,11 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
     get codingAssignment() {
       return codingAssignment;
     },
+    markCodingExerciseStarted() {
+      if (interviewPromptContext) {
+        interviewPromptContext.codingExerciseAvailable = false;
+      }
+    },
     get allowedLanguages() {
       return allowedLanguages;
     },
@@ -614,6 +622,7 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
         jobDescription: interview.jobDescription,
         difficultyMode: interview.difficultyMode,
         resumeText: interview.resumeText ?? "",
+        codingExerciseAvailable: false,
       };
       allowedLanguages = (interview.allowedLanguages ?? []).map(
         normalizeCodingLanguage,
@@ -641,6 +650,9 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
           }
         }
       }
+      interviewPromptContext.codingExerciseAvailable =
+        codingAssignment !== null &&
+        interview.codingStatus === "not_started";
 
       if (interview.codingStatus === "active" && codingAssignment) {
         codingActive = true;
@@ -757,9 +769,26 @@ export const registerInterviewHandlers = async (io: Server, socket: Socket) => {
     const deepgram = new DeepgramClient({
       apiKey: process.env.DEEPGRAM_API_KEY!,
     });
+    let targetSkills: string[] = [];
+    try {
+      const interview = await InterviewModel.findById(
+        interviewId,
+        "targetSkills",
+      );
+      targetSkills = (interview?.targetSkills ?? [])
+        .map((skill) => skill.trim())
+        .filter(Boolean)
+        .slice(0, 100);
+    } catch (error) {
+      console.warn(
+        `Could not load target skills for Deepgram transcription in interview ${interviewId}:`,
+        error,
+      );
+    }
     dgConnection = await deepgram.listen.v1.createConnection({
       model: "nova-3",
       language: "en",
+      ...(targetSkills.length > 0 ? { keyterm: targetSkills } : {}),
       encoding: "linear16",
       sample_rate: 16000,
       interim_results: "true",
