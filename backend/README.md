@@ -4,6 +4,11 @@ The backend is a TypeScript API for creating interview sessions, coordinating li
 
 For the full application setup and frontend instructions, see the [repository README](../README.md).
 
+
+
+
+
+
 ## Requirements
 
 - Node.js 22 or later and npm.
