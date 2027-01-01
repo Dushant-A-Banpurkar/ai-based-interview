@@ -6,9 +6,6 @@ For the full application setup and frontend instructions, see the [repository RE
 
 
 
-
-
-
 ## Requirements
 
 - Node.js 22 or later and npm.
